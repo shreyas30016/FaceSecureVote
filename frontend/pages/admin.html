@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceSecure Vote - Admin Dashboard</title>
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+    <!-- Login Overlay -->
+    <div id="adminLoginOverlay" class="admin-login-overlay">
+        <div class="card" style="max-width: 400px; width: 100%; text-align: center;">
+            <div class="logo-icon" style="margin: 0 auto 1.5rem; width: 60px; height: 60px; font-size: 1.5rem;">🛡️</div>
+            <h2>Admin Access</h2>
+            <p class="text-t2 mb-3">Enter the administrative PIN</p>
+            <div class="input-group">
+                <input type="password" class="input-control text-center" id="adminPin" placeholder="••••" style="font-size: 1.5rem; letter-spacing: 5px;">
+            </div>
+            <button class="btn btn-primary" id="btnAdminLogin" style="width: 100%;">Unlock Dashboard</button>
+            <button class="btn btn-outline mt-2" onclick="window.location.href='index.html'" style="width: 100%;">Back Home</button>
+            <p id="adminErr" class="text-red mt-2" style="display: none; font-size: 0.9rem;">Invalid PIN</p>
+        </div>
+    </div>
+
+    <nav>
+        <div class="logo">
+            <div class="logo-icon">🛡️</div>
+            Admin Dashboard
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div id="elecStatusBadge" class="badge">Checking...</div>
+            <button class="btn btn-outline" onclick="adminLogout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <div class="admin-sidebar" id="adminSidebar">
+            <div class="nav-item active" data-tab="results">📊 Live Results</div>
+            <div class="nav-item" data-tab="analytics">📈 Analytics</div>
+            <div class="nav-item" data-tab="candidates">👥 Candidates</div>
+            <div class="nav-item" data-tab="voters">📋 Voters</div>
+            <div class="nav-item" data-tab="blockchain">⛓️ Blockchain</div>
+            <div class="nav-item" data-tab="security">🛡️ Security Logs</div>
+            <div class="nav-item" data-tab="settings">⚙️ Settings</div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="admin-content">
+            
+            <!-- RESULTS TAB -->
+            <div id="tab-results" class="tab-pane active">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2 class="mb-0">Live Election Results</h2>
+                    <button id="btnDownloadPDF" class="btn btn-outline" style="display: none;" onclick="generatePDF()">
+                        📄 Download Official PDF
+                    </button>
+                </div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon blue">🗳️</div>
+                        <div class="metric-info"><h4>Total Votes</h4><h2 id="stTotalVotes">0</h2></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon green">📈</div>
+                        <div class="metric-info"><h4>Turnout %</h4><h2 id="stTurnout">0%</h2></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon amber">👥</div>
+                        <div class="metric-info"><h4>Reg. Voters</h4><h2 id="stRegVoters">0</h2></div>
+                    </div>
+                </div>
+
+                <div class="card mb-4 glass">
+                    <h3 class="mb-3">Leading Candidates</h3>
+                    <div class="results-bars" id="resultsBars">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ANALYTICS TAB -->
+            <div id="tab-analytics" class="tab-pane">
+                <h2 class="mb-4">Deep Analytics & AI Fraud Insights</h2>
+                <div class="charts-grid mb-4">
+                    <div class="chart-container">
+                        <h4 class="mb-3">Voting Trend (Timeline)</h4>
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h4 class="mb-3">Turnout by Dept</h4>
+                        <canvas id="deptChart"></canvas>
+                    </div>
+                    <div class="chart-container" style="grid-column: 1 / -1;">
+                        <h4 class="mb-3">AI Risk Score Distribution (Real-time)</h4>
+                        <div style="max-width: 400px; margin: 0 auto;">
+                            <canvas id="fraudChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CANDIDATES TAB -->
+            <div id="tab-candidates" class="tab-pane">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2>Manage Candidates</h2>
+                    <button class="btn btn-primary" onclick="toggleAddCandidateForm()">+ Add New</button>
+                </div>
+
+                <!-- Add Candidate Form (Hidden by default) -->
+                <div id="addCandidateForm" class="card mb-4" style="display: none; border-color: var(--accent);">
+                    <h3 class="mb-3 text-accent">Add New Candidate</h3>
+                    <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+                        <div style="display: flex; flex-direction: column; align-items: center; width: 120px;">
+                            <label class="text-t2 mb-1" style="font-size: 0.8rem;">Photo (Opt)</label>
+                            <label class="photo-upload-area" id="newPhotoArea">
+                                <input type="file" id="newCandidatePhoto" accept="image/*" style="display: none;" onchange="previewNewPhoto(this)">
+                                <img id="newPhotoPreview" src="" style="display: none;">
+                            </label>
+                        </div>
+                        <div style="flex: 1; min-width: 300px;">
+                            <div class="input-group">
+                                <label>Candidate Name *</label>
+                                <input type="text" id="newCName" class="input-control" placeholder="Jane Doe">
+                            </div>
+                            <div class="input-group">
+                                <label>Party/Affiliation *</label>
+                                <input type="text" id="newCParty" class="input-control" placeholder="Independent">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-group mt-2">
+                        <label>Manifesto/Bio *</label>
+                        <textarea id="newCBio" class="input-control" rows="3" placeholder="Brief description of goals..."></textarea>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <div class="input-group flex-1" style="width: 50%;">
+                            <label>Qualification Tag</label>
+                            <input type="text" id="newCQual" class="input-control" placeholder="e.g. B.Tech CS">
+                        </div>
+                        <div class="input-group flex-1" style="width: 50%;">
+                            <label>Experience Tag</label>
+                            <input type="text" id="newCExp" class="input-control" placeholder="e.g. 2 Yrs Rep">
+                        </div>
+                    </div>
+                    <div class="mt-3 text-right" style="text-align: right;">
+                        <button class="btn btn-outline" onclick="toggleAddCandidateForm()">Cancel</button>
+                        <button class="btn btn-primary" onclick="saveNewCandidate()">Save Candidate</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="candidatesTable">
+                        <thead>
+                            <tr>
+                                <th>Photo</th>
+                                <th>Name</th>
+                                <th>Party</th>
+                                <th>Votes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Hidden file input for updating photos of existing candidates -->
+                <input type="file" id="updatePhotoInput" accept="image/*" style="display: none;" onchange="handleUpdatePhoto(this)">
+            </div>
+
+            <!-- VOTERS TAB -->
+            <div id="tab-voters" class="tab-pane">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2>Registered Voters</h2>
+                    <div>
+                        <input type="text" class="input-control" id="voterSearch" placeholder="Search by name or ID..." style="width: 250px; display: inline-block; margin-right: 10px;" oninput="renderVotersTable()">
+                        <button class="btn btn-danger" onclick="clearVoters()">Clear All</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="votersTable">
+                        <thead>
+                            <tr>
+                                <th>Voter ID</th>
+                                <th>Name</th>
+                                <th>Dept</th>
+                                <th>Status</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BLOCKCHAIN TAB -->
+            <div id="tab-blockchain" class="tab-pane">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2>Blockchain Ledger</h2>
+                    <button class="btn btn-outline" onclick="verifyLedger()">Verify Integrity</button>
+                </div>
+                <div id="chainStatusBanner" class="card mb-4 text-center" style="display: none;"></div>
+                
+                <p class="text-t2 mb-3">Showing latest blocks. Hashes are linked cryptographically.</p>
+                <div class="blockchain-grid" id="blockchainGrid">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- SECURITY TAB -->
+            <div id="tab-security" class="tab-pane">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2>Security Alerts & Logs</h2>
+                    <button class="btn btn-outline" onclick="clearLogs()">Clear Logs</button>
+                </div>
+                <div class="table-responsive">
+                    <table id="securityTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Event Type</th>
+                                <th>Details</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SETTINGS TAB -->
+            <div id="tab-settings" class="tab-pane">
+                <h2 class="mb-4">System Settings</h2>
+                
+                <div class="card mb-4 glass">
+                    <h3 class="mb-3">Election Controls</h3>
+                    <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; gap: 1rem; align-items: center;">
+                            <button class="btn" id="btnToggleElec" onclick="toggleElection()"></button>
+                            <p class="text-t2" id="elecStatusText"></p>
+                        </div>
+                    </div>
+                    <hr style="border: 0; border-top: 1px solid var(--s3); margin: 1.5rem 0;">
+                    <div style="display: flex; gap: 1rem;">
+                        <div class="input-group" style="flex: 1;">
+                            <label>Start Time</label>
+                            <input type="datetime-local" class="input-control" id="setStartTime">
+                        </div>
+                        <div class="input-group" style="flex: 1;">
+                            <label>End Time</label>
+                            <input type="datetime-local" class="input-control" id="setEndTime">
+                        </div>
+                    </div>
+                    <button class="btn btn-outline mt-2" onclick="saveElecTimes()">Save Schedule</button>
+                </div>
+
+                <div class="card mb-4 glass">
+                    <h3 class="mb-3">Geo-Fencing</h3>
+                    <p class="text-t2 mb-2">Restrict voting to specific physical locations using Haversine distance.</p>
+                    <div style="display: flex; gap: 1rem;">
+                        <div class="input-group" style="flex: 1;">
+                            <label>Center Lat, Lng</label>
+                            <input type="text" class="input-control" id="setGeoPos" placeholder="28.6139, 77.2090">
+                        </div>
+                        <div class="input-group" style="flex: 1;">
+                            <label>Radius (km)</label>
+                            <input type="number" class="input-control" id="setGeoRad" placeholder="5">
+                        </div>
+                    </div>
+                    <button class="btn btn-outline mt-2" onclick="saveGeo()">Save Geo-Fence</button>
+                </div>
+                
+                <div class="card glass">
+                    <h3 class="mb-3 text-red">Danger Zone</h3>
+                    <div class="input-group" style="max-width: 300px;">
+                        <label>Change Admin PIN</label>
+                        <input type="text" class="input-control" id="setNewPin" placeholder="New numeric PIN">
+                    </div>
+                    <button class="btn btn-danger mt-2" onclick="saveNewPin()">Update PIN</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/app.js"></script>
+    <script src="../js/blockchain.js"></script>
+    <script src="../js/charts.js"></script>
+    <script src="../js/admin.js"></script>
+</body>
+</html>

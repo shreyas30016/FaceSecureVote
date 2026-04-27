@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceSecure Vote - Register</title>
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="bg-blob" style="top: 20%; left: -10%;"></div>
+    
+    <nav class="animate-fade-in">
+        <div class="logo">
+            <div class="logo-icon">FV</div>
+            Register
+        </div>
+        <button class="btn btn-outline" onclick="window.location.href='index.html'">Cancel</button>
+    </nav>
+
+    <main>
+        <div class="card animate-scale-in glass" style="max-width: 550px; width: 100%; padding: 3rem;">
+            <h2 class="text-gradient mb-2">Voter Registration</h2>
+            <p class="text-t2 mb-4">Step 1: Enter your details</p>
+            
+            <form id="regForm" class="animate-fade-in delay-1">
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" class="input-control" id="regName" required placeholder="e.g. Rahul Sharma">
+                </div>
+                
+
+                <div class="input-group">
+                    <label>Department / Branch</label>
+                    <select class="input-control" id="regDept" required>
+                        <option value="">Select...</option>
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Information Tech">Information Tech</option>
+                        <option value="Mechanical">Mechanical</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Civil">Civil</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" class="input-control" id="regEmail" required placeholder="name@college.edu">
+                </div>
+                
+                <button type="submit" class="btn btn-primary mt-3" style="width: 100%;">Next: Face Capture ➔</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.getElementById('regForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('regName').value,
+                dept: document.getElementById('regDept').value,
+                email: document.getElementById('regEmail').value,
+                vid: 'FV-' + Math.floor(Math.random() * 900000 + 100000)
+            };
+            sessionStorage.setItem('fsv_reg_step1', JSON.stringify(data));
+            window.location.href = 'face-capture.html?mode=reg';
+        });
+    </script>
+</body>
+</html>

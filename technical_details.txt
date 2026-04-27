@@ -1,0 +1,113 @@
+=========================================================
+FaceSecure Vote - Technical Details & Architecture
+=========================================================
+
+1. PROJECT OVERVIEW
+---------------------------------------------------------
+FaceSecure Vote is an AI-powered digital voting system with integrated facial recognition.
+It features two primary components:
+- A Frontend built with HTML5, CSS3, and Vanilla JS, capable of running offline for demo purposes.
+- A Backend built with Python and Flask, which serves API endpoints for authentication, voting, and administration using an SQLite database mapping through SQLAlchemy.
+
+2. FEATURES & CAPABILITIES
+---------------------------------------------------------
+- Face Liveness Detection: Challenge-based liveness verification (smile, blink, head turn).
+- Face Authentication: Euclidean distance duplicate checking and matching using face-api.js.
+- Blockchain Verification: Vote blocks are linked with SHA-256 / FNV-1a hashes to prevent tampering.
+- Geofencing: Blocks voters who are outside the allowed geographic election radius.
+- Admin Dashboard: Provides live chart results, voter activity logs, security alerts, and full CRUD (Create, Read, Update, Delete) capability for candidates.
+
+3. TECHNOLOGY STACK
+---------------------------------------------------------
+Frontend:
+- HTML5, CSS3 Variables, Vanilla JS
+- Chart.js (for Admin Dashboard charting)
+- QRCode.js
+- face-api.js (for facial recognition and liveness detection directly in the browser)
+
+Backend:
+- Python (3.10+)
+- Flask (Web framework)
+- Flask-SQLAlchemy (ORM for database operations)
+- SQLite (Local relational database)
+- bcrypt (Password hashing for Admin users)
+- PyJWT (JSON Web Tokens for authentication tracking)
+- Flask-Limiter (Rate limiting API requests)
+- boto3, requests, sendgrid, twilio (for integrations and notifications, like OTP)
+
+4. DATABASE SCHEMA (SQLAlchemy Models)
+---------------------------------------------------------
+- Voter (voters): Stores voter details (id, name, vid/voter ID, email, mobile, dept, descriptor [128-float array representation of face], voting status, timestamps, role).
+- Admin (admins): Admin users (id, username, password_hash, created_at).
+- Candidate (candidates): Election candidates (id, name, party, bio, qualification, experience, photo_url, vote count).
+- Vote (votes): Records successful votes, ensuring 1-to-1 mapping via voter_id (id, voter_id, candidate_id, timestamp).
+- Blockchain (blockchain): Tamper-proof voting records (id, timestamp, data, voter, prev_hash, hash).
+- SecurityLog (security_log): Auditing and anomaly detection logs (id, timestamp, event, detail, result [green, amber, red], risk_score [0-100], anomaly_type).
+
+5. BACKEND ARCHITECTURE & DIRECTORY STRUCTURE
+---------------------------------------------------------
+The application follows a modular and decoupled architecture, separating routing, database operations, utilities, and services.
+
+D:\SHREYAS\V1\FACESECUREVOTE
+|   .env.example                  (Environment variable template)
+|   Dockerfile                    (Docker container spec)
+|   README.md                     (Project documentation)
+|   requirements.txt              (Python package dependencies)
+|   run_project.bat               (Windows batch script to start server/frontend)
+|
++---backend                       (Flask application root)
+|   |   app.py                    (Main Flask entrypoint; defines app, blueprints setup, rate-limiter, health route)
+|   |
+|   +---database                  (Database configuration and ORM models)
+|   |       db.py                 (SQLAlchemy initialization)
+|   |       models.py             (Defines Voter, Admin, Candidate, Vote, Blockchain, SecurityLog objects)
+|   |
+|   +---routes                    (Flask Blueprints for specific domains)
+|   |       __init__.py
+|   |       admin_routes.py       (Admin panel logic: /api/admin/*)
+|   |       auth_routes.py        (Voter and system auth: /api/auth/*)
+|   |       face_routes.py        (Facial recognition back-end stubs: /api/face/*)
+|   |       vote_routes.py        (Voting mechanism and processing: /api/vote/*)
+|   |
+|   +---services                  (Business logic layer e.g., email/sms processing)
+|   \---utils                     (Helper functions e.g., hashing, security validations)
+|
++---database                      (Static database configurations or scripts)
+|
++---frontend                      (Client-side Source Files)
+|   +---css                       (Vanilla CSS styling and variables)
+|   |       style.css             (Primary styling schema)
+|   |
+|   +---js                        (Client-side scripting modules)
+|   |       admin.js              (Dashboard CRUD, charting, and live logs logic)
+|   |       app.js                (Main generic JS handlers and state management)
+|   |       blockchain.js         (UI representation and calculation of local blocks)
+|   |       charts.js             (Chart.js integrations for the admin dashboard)
+|   |       face-auth.js          (Integrates with face-api.js for face detection/matching)
+|   |       liveness.js           (Logic for blink/smile challenge liveness checks)
+|   |       navigation.js         (Page navigation and modal logic)
+|   |       otp.js                (Logic for requesting and verifying OTP codes)
+|   |       vote.js               (Candidate rendering and vote submission logic)
+|   |
+|   \---pages                     (HTML views)
+|           admin.html            (Admin dashboard interface)
+|           index.html            (Main entry/landing page)
+|           otp-verification.html (OTP verification screen)
+|           register.html         (Voter registration form)
+|           vote.html             (Voting interface displaying candidates)
+|           voted.html            (Success confirmation page)
+|
++---instance                      (Local storage generated by Flask)
+|       facesecure.db             (SQLite Database file)
+|
++---api                           (External or Serverless route definitions)
+\---docs                          (Additional documentation)
+
+6. SECURITY MECHANISMS
+---------------------------------------------------------
+- Two-Factor Auth (2FA): Incorporates SMS/Email OTP integrations.
+- Liveness Checks: Uses frontend challenges (Smile, Blink) with face-api to prevent spoofing using static photographs.
+- Facial Descriptors: Precomputes and stores a 128-dimensional float pattern for face matching rather than storing raw biometric face images.
+- Rate Limiting: Prevents brute force and API abuse using Flask-Limiter (e.g., restricted to 200 checks/day, 50 checks/hour).
+- Blockchained Votes: Ensures votes are immutable post-submission by tying their integrity to previously generated cryptographic SHA-256 hashes.
+=========================================================
